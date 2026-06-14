@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+
+# Audio captures and temporary data
+*.wav
+*.bin
+
+# PlatformIO
+.pio/
+
+# Editor-local settings
+.vscode/
+
