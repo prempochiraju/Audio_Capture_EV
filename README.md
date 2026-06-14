@@ -1,4 +1,5 @@
 # Ambulance Voice Capture Prototype
+<img width="1024" height="768" alt="WhatsApp Image 2026-06-14 at 7 02 27 PM" src="https://github.com/user-attachments/assets/334868db-1259-4b5b-8468-e5841f14120d" />
 
 This repository contains the first two stages of a voice-to-database patient data
 capture pipeline:
