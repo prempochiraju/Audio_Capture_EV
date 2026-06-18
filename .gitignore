@@ -8,9 +8,13 @@ venv/
 *.wav
 *.bin
 
+# Transcription outputs
+transcript.txt
+live_transcript.txt
+deepgram_response.json
+
 # PlatformIO
 .pio/
 
 # Editor-local settings
 .vscode/
-

@@ -1,133 +1,72 @@
-# Ambulance Voice Capture Prototype
+# Audio Capture EV
+
 <img width="1024" height="768" alt="WhatsApp Image 2026-06-14 at 7 02 27 PM" src="https://github.com/user-attachments/assets/334868db-1259-4b5b-8468-e5841f14120d" />
 
-This repository contains the first two stages of a voice-to-database patient data
-capture pipeline:
+ESP32-S3 microphone capture and Deepgram transcription prototype for an
+ambulance-style voice capture pipeline.
 
-1. ESP32-based four-microphone capture
-2. Python DSP prototyping for synchronization, delay estimation, DOA estimation,
-   beamforming, and noise reduction
-
-Downstream services such as Deepgram transcription, the PII Vault API, and the
-EventHorizon dashboard are intentionally out of scope for this prototype.
-
-## What Works Now
-
-- Two INMP441 microphones have been tested on an ESP32-S3 using one I2S bus.
-- The firmware can print readable left/right mic levels for wiring tests.
-- The firmware can stream binary stereo audio packets over serial.
-- Python can record the serial stream into a stereo WAV file.
-- Python can estimate which of the two microphones heard a sound first.
-- The DSP package also contains the planned four-channel pipeline for square or
-  cross microphone layouts.
-
-For a detailed build log and algorithm explanation, see
-[`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md).
-
-## Repository Layout
+The current working system is:
 
 ```text
-docs/
-  IMPLEMENTATION.md
-firmware/
-  esp32_s3_two_mic_i2s_test/
-    platformio.ini
-    src/main.cpp
-    README.md
-  esp32_i2s_mic_array_arduino/
-    esp32_i2s_mic_array_arduino.ino
-    README.md
-dsp/
-  README.md
-  requirements.txt
-  voice_array/
-    __init__.py
-    beamforming.py
-    cli.py
-    doa.py
-    gcc_phat.py
-    geometry.py
-    io.py
-    noise_reduction.py
-    pipeline.py
-    record_serial.py
-    serial_packets.py
-    sync.py
-  tests/
-    test_gcc_phat.py
-    test_pipeline_synthetic.py
+2x INMP441 microphones
+-> ESP32-S3 I2S capture
+-> binary serial audio packets
+-> Python WAV recorder
+-> Deepgram transcription
+-> transcript.txt
 ```
 
-## Hardware Assumptions
+The repository also contains DSP prototype code for future four-microphone
+direction finding, beamforming, and noise reduction.
 
-- Tested board: ESP32-S3-DevKitC-1
-- Earlier four-mic sketch target: ESP32 DevKit V1
-- Microphones: 4x INMP441 digital I2S microphones
-- Layout: cross/plus array or square breadboard prototype
-- Cross coordinate convention:
-  - `+x`: right microphone
-  - `-x`: left microphone
-  - `+y`: front microphone
-  - `-y`: rear microphone
-  - `z`: ignored for the first 2D DOA prototype
-- Square channel convention:
-  - channel 0: `front_left`
-  - channel 1: `front_right`
-  - channel 2: `rear_left`
-  - channel 3: `rear_right`
+## Quick Links
 
-The DSP code defaults to a 60 mm spacing. For square layout this is the side
-length; for cross layout this is the distance between opposite microphones.
-Replace this with measured dimensions before treating DOA output as meaningful.
+- [`project_guide/`](project_guide/) - best starting point for understanding the project
+- [`project_guide/RUNBOOK.md`](project_guide/RUNBOOK.md) - exact commands to run and test
+- [`project_guide/RESULTS.md`](project_guide/RESULTS.md) - successful test results
+- [`project_guide/ALGORITHMS.md`](project_guide/ALGORITHMS.md) - algorithms used
+- [`project_guide/TROUBLESHOOTING.md`](project_guide/TROUBLESHOOTING.md) - common failures and fixes
+- [`docs/I2S_PROTOCOL_VALIDATION.md`](docs/I2S_PROTOCOL_VALIDATION.md) - ESP32-S3 I2S limitations
+- [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md) - detailed implementation notes
 
-## Important ESP32/I2S Design Note
+## Current Status
 
-ESP32 boards expose I2S through assignable GPIO pins. A standard INMP441 produces one
-mono channel on either the left or right I2S slot, selected by the L/R pin. That
-means one I2S bus can practically carry two INMP441 microphones that share BCLK
-and WS, with one mic assigned left and one assigned right.
+Working now:
 
-For four INMP441 microphones, this prototype uses both ESP32 I2S peripherals:
+- ESP32-S3 captures two INMP441 microphones on one I2S bus
+- Python records serial `M2CH` packets into a stereo WAV file
+- Deepgram transcribes saved WAV files
+- Deepgram live WebSocket transcription works from the ESP32 serial stream
+- medical/EMS keyterm prompting is enabled for Deepgram Nova-3
+- two-mic delay estimation works for left/right direction tests
 
-- For cross layout, I2S0 can capture the x-axis pair and I2S1 can capture the
-  y-axis pair
-- For square layout, I2S0 can capture the front pair and I2S1 can capture the
-  rear pair
-
-This gives two synchronized stereo pairs, but the two I2S peripherals still need
-software alignment during DSP. The Python pipeline includes a synchronization
-stage for this reason.
-
-If future hardware requires stronger sample-level synchronization, consider:
-
-- An audio ADC/codec or TDM-capable microphone/interface designed for 4+ channels
-- A microcontroller with a multichannel audio interface
-- An external clocking strategy and timestamping discipline
-
-## DSP Pipeline
-
-The default prototype pipeline is:
-
-1. Load 4-channel WAV input
-2. Synchronize channels by cross-correlation against a reference channel
-3. Estimate pairwise delays with GCC-PHAT
-4. Estimate 2D DOA from pairwise delay estimates and the configured geometry
-5. Delay-and-sum beamform toward the estimated DOA
-6. Apply basic spectral-subtraction noise reduction
-7. Write enhanced mono WAV output
-
-The code is intentionally modular so GCC-PHAT can be swapped with SRP-PHAT or a
-more robust estimator after real ambulance recordings are available.
-
-## Two-Mic Recording Quick Start
-
-Open the PlatformIO project:
+Successful live transcription was observed:
 
 ```text
-firmware/esp32_s3_two_mic_i2s_test
+[INTERIM] So today, we're going to speak about
+[FINAL] So today, we're going to speak about the process
+sent_audio_packets=429
 ```
 
-Wire the two microphones:
+Successful audio packet recording was observed:
+
+```text
+raw_bytes=548864
+decoded_packets=529
+missing_sequence_jumps=0
+packet_status_counts={0: 529}
+wrote fresh_test.wav samples=67712 channels=2
+```
+
+## Hardware
+
+Tested:
+
+- ESP32-S3-DevKitC-1
+- 2x INMP441 I2S microphones
+- Windows host using `COM5(USB-Enhanced-SERIAL CH343)`
+
+Two-mic wiring:
 
 ```text
 Mic 1 SCK -> GPIO4
@@ -144,46 +83,140 @@ Both VDD -> 3V3
 Both GND -> GND
 ```
 
-Upload with PlatformIO, close the serial monitor, then record:
+Important PlatformIO setting for the tested CH343 serial port:
+
+```ini
+ARDUINO_USB_CDC_ON_BOOT=0
+```
+
+## Repository Structure
+
+```text
+firmware/
+  esp32_s3_two_mic_i2s_test/        # working two-mic PlatformIO firmware
+  esp32_s3_i2s_protocol_verify/     # raw protocol verification firmware
+  esp32_i2s_mic_array_arduino/      # earlier ESP32 four-mic reference sketch
+
+dsp/
+  voice_array/                      # Python package
+  tests/                            # synthetic DSP tests
+  requirements.txt
+  medical_keyterms.txt
+
+docs/
+  IMPLEMENTATION.md
+  I2S_PROTOCOL_VALIDATION.md
+
+project_guide/
+  README.md
+  STRUCTURE.md
+  RUNBOOK.md
+  RESULTS.md
+  ALGORITHMS.md
+  TROUBLESHOOTING.md
+```
+
+## Run The Working Demo
+
+Install dependencies:
 
 ```powershell
-cd dsp
+cd C:\Users\ppochiraju2024\Documents\Launchcloude\dsp
 python -m pip install -r requirements.txt
-python -m voice_array.record_serial two_mic.wav --port COM4 --seconds 5 --channels 2
-python -m voice_array.analyze_two_mic two_mic.wav --mic-spacing-m 0.06
 ```
 
-## Known Open Problems
-
-- GCC-PHAT can degrade in small, hard-walled spaces such as ambulance interiors
-  because reflections and close-range reverberation create ambiguous peaks.
-- The DSP has not been validated against real ambulance acoustic conditions:
-  engine noise, road vibration, sirens, multiple talkers, and radio chatter.
-- Recording trigger logic is not defined. Firmware currently exposes a simple
-  always-on/button-trigger hook, but production use should avoid continuous
-  recording without a privacy-aware trigger policy.
-- The ESP32 two-I2S approach is a prototype compromise. It should be validated
-  with real timing measurements before relying on DOA estimates.
-
-## Quick Start
-
-Install Python dependencies:
+Record audio:
 
 ```powershell
-cd dsp
-python -m pip install -r requirements.txt
+python -m voice_array.record_serial fresh_test.wav --port COM5 --seconds 5 --channels 2 --raw-bin fresh_test.bin
 ```
 
-Run tests:
+Set Deepgram API key:
 
 ```powershell
-cd dsp
-python -m pytest
+$env:DEEPGRAM_API_KEY="your-deepgram-api-key"
 ```
 
-Process a four-channel WAV:
+Transcribe existing WAV:
 
 ```powershell
-cd dsp
-python -m voice_array.cli input_4ch.wav enhanced.wav --geometry square --mic-spacing-m 0.06
+python -m voice_array.transcribe_deepgram fresh_test.wav --output-text transcript.txt --output-json deepgram_response.json
 ```
+
+Live transcription:
+
+```powershell
+python -m voice_array.live_deepgram_serial --port COM5 --seconds 30 --output-text live_transcript.txt
+```
+
+## Medical Keyterms
+
+Deepgram Nova-3 keyterm prompting is enabled by default. The default medical/EMS
+terms include:
+
+```text
+epinephrine
+naloxone
+albuterol
+nitroglycerin
+myocardial infarction
+Glasgow Coma Scale
+SpO2
+oxygen saturation
+stroke alert
+altered mental status
+```
+
+Add a term:
+
+```powershell
+python -m voice_array.live_deepgram_serial --port COM5 --seconds 30 --keyterm "atrial fibrillation"
+```
+
+Use a file:
+
+```powershell
+python -m voice_array.live_deepgram_serial --port COM5 --seconds 30 --keyterms-file medical_keyterms.txt
+```
+
+## Algorithms Included
+
+For two microphones:
+
+- I2S stereo capture
+- binary packet decoding
+- WAV recording
+- GCC-PHAT left/right delay analysis
+- Deepgram prerecorded transcription
+- Deepgram live streaming transcription
+
+For future four-microphone work:
+
+- channel synchronization
+- GCC-PHAT delay estimation
+- 2D direction of arrival
+- delay-and-sum beamforming
+- spectral subtraction noise reduction
+
+## ESP32-S3 I2S Limit
+
+ESP32-S3 has two I2S peripherals. With normal INMP441 microphones:
+
+```text
+2 microphones per I2S bus * 2 I2S buses = 4 microphones maximum
+```
+
+A six-microphone setup using three standard I2S buses is not valid on ESP32-S3.
+Use TDM-capable hardware, a multichannel audio interface, or a different MCU for
+that.
+
+## Known Limitations
+
+- The current hardware-validated setup is two microphones, not four.
+- Two microphones provide only left/right direction, not full 2D DOA.
+- Ambulance noise, sirens, road vibration, and multiple speakers have not been
+  field-tested.
+- Deepgram transcription is not medical certification; output must be validated
+  before clinical use.
+- Recording trigger/privacy logic is not production-ready.
+

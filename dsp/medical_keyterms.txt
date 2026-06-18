@@ -1,0 +1,15 @@
+# Add one custom Deepgram Nova-3 keyterm per line.
+# Keep the list focused. Deepgram recommends important domain terms,
+# jargon, product names, proper nouns, and phrases rather than generic words.
+
+epinephrine
+naloxone
+albuterol
+nitroglycerin
+myocardial infarction
+Glasgow Coma Scale
+SpO2
+oxygen saturation
+stroke alert
+altered mental status
+

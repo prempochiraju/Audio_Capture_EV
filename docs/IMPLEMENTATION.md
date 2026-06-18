@@ -21,6 +21,7 @@ It does not include transcription, secure patient storage, or the dashboard.
 - Microphones tested: 2x INMP441 digital I2S microphones
 - Firmware framework: Arduino through PlatformIO
 - Host tools: Python, NumPy, SciPy, PySerial
+- Speech-to-text: Deepgram prerecorded audio API
 
 ## Why Two Mics First
 
@@ -118,6 +119,42 @@ python -m voice_array.record_serial two_mic.wav --port COM4 --seconds 5 --channe
 ```
 
 This writes a stereo WAV file in the current directory.
+
+## Speech-To-Text With Deepgram
+
+Deepgram is used after recording. The project does not send the live serial
+stream directly to Deepgram yet; it records a short WAV first, then submits that
+file to Deepgram's prerecorded audio endpoint.
+
+Set the API key in PowerShell:
+
+```powershell
+$env:DEEPGRAM_API_KEY="your-deepgram-api-key"
+```
+
+Record and transcribe in one command:
+
+```powershell
+cd C:\Users\ppochiraju2024\Documents\Launchcloude\dsp
+python -m voice_array.capture_transcribe --port COM4 --seconds 10 --channels 2 --wav capture.wav --output-text transcript.txt
+```
+
+Or transcribe an existing WAV:
+
+```powershell
+python -m voice_array.transcribe_deepgram capture.wav --output-text transcript.txt --output-json deepgram_response.json
+```
+
+The current request settings are:
+
+```text
+endpoint: https://api.deepgram.com/v1/listen
+model: nova-3
+smart_format: true
+content type: audio/wav
+```
+
+The API key is read from `DEEPGRAM_API_KEY` and should never be committed.
 
 ## Two-Mic Delay Test
 
@@ -245,6 +282,8 @@ Completed:
 - readable left/right level output
 - binary serial recording mode
 - Python serial recorder to stereo WAV
+- Deepgram transcription command for recorded WAV files
+- one-command record-and-transcribe workflow
 - two-mic delay analyzer
 - modular four-channel DSP prototype
 - square and cross array geometry support
@@ -256,4 +295,3 @@ Next:
 - record four-channel WAVs
 - run 2D DOA and beamforming on real captured audio
 - compare GCC-PHAT against alternatives in noisy/reverberant conditions
-

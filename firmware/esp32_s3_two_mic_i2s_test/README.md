@@ -10,6 +10,15 @@ firmware/esp32_s3_two_mic_i2s_test
 
 PlatformIO should detect `platformio.ini` and compile `src/main.cpp`.
 
+This project is configured for the CH343/UART USB port:
+
+```ini
+ARDUINO_USB_CDC_ON_BOOT=0
+```
+
+If you instead use the ESP32-S3 native USB port, change that flag to `1` and use
+the new COM port that appears for native USB CDC.
+
 ## Wiring
 
 Both microphones share clock and data lines:

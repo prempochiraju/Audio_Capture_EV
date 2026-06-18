@@ -95,3 +95,53 @@ Then estimate which mic heard the sound first:
 ```powershell
 python -m voice_array.analyze_two_mic two_mic.wav --mic-spacing-m 0.06
 ```
+
+## Deepgram Speech-To-Text
+
+Set your API key:
+
+```powershell
+$env:DEEPGRAM_API_KEY="your-deepgram-api-key"
+```
+
+Transcribe an existing WAV:
+
+```powershell
+python -m voice_array.transcribe_deepgram two_mic.wav --output-text transcript.txt --output-json deepgram_response.json
+```
+
+Record from the ESP32 and transcribe in one command:
+
+```powershell
+python -m voice_array.capture_transcribe --port COM4 --seconds 10 --channels 2 --wav capture.wav --output-text transcript.txt
+```
+
+The Deepgram request uses the prerecorded audio REST API with `model=nova-3`,
+`smart_format=true`, and `Content-Type: audio/wav`.
+
+Medical/EMS keyterm prompting is enabled by default for Deepgram Nova-3. Add
+more terms with:
+
+```powershell
+python -m voice_array.transcribe_deepgram two_mic.wav --keyterm "atrial fibrillation"
+```
+
+Or use a file with one keyterm per line:
+
+```powershell
+python -m voice_array.transcribe_deepgram two_mic.wav --keyterms-file medical_keyterms.txt
+```
+
+Disable the default list with `--no-medical-keyterms`.
+
+### Live Streaming
+
+The live path streams ESP32 `M2CH` packets directly to Deepgram as mono
+`linear16` audio. The two mic channels are averaged before streaming.
+
+```powershell
+$env:DEEPGRAM_API_KEY="your-deepgram-api-key"
+python -m voice_array.live_deepgram_serial --port COM4 --seconds 30 --output-text live_transcript.txt
+```
+
+Use `--seconds 0` to stream until `Ctrl+C`.

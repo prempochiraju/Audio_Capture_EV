@@ -13,7 +13,7 @@ struct __attribute__((packed)) PacketHeader {
   char magic[4];
   uint32_t seq;
   uint16_t frames;
-  uint16_t reserved;
+  uint16_t status;
 };
 
 static int32_t stereo[FRAMES_PER_PACKET * 2];
@@ -61,4 +61,3 @@ void loop() {
   Serial.write(reinterpret_cast<const uint8_t *>(&header), sizeof(header));
   Serial.write(reinterpret_cast<const uint8_t *>(stereo), targetBytes);
 }
-
